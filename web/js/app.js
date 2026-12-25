@@ -334,8 +334,8 @@
     return frag;
   }
 
-  function layer(title, iconId, open, buildBody) {
-    const panel = el('article', 'card panel' + (open ? ' open' : ''));
+  function layer(title, iconId, open, buildBody, cls) {
+    const panel = el('article', 'card panel' + (cls ? ' ' + cls : '') + (open ? ' open' : ''));
     const head = el('button', 'p-head',
       '<span class="p-ico">' + icon(iconId, 20) + '</span><h3>' + esc(title) + '</h3>' + icon('i-chev', 18).replace('<svg', '<svg class="chev"'));
     head.addEventListener('click', () => panel.classList.toggle('open'));
@@ -347,15 +347,14 @@
 
   function verseLayers(v) {
     const frag = document.createDocumentFragment();
-    const halves = verseHalves(v);
     if (v.sharh) {
       frag.appendChild(layer('الشرح' + (v.page ? ' · الزوزني ص' + arNum(v.page) : ''), 'i-scroll', true, b => {
         b.appendChild(el('p', null, esc(v.sharh)));
-      }));
+      }, 'layer-sharh'));
     } else {
       frag.appendChild(layer('الشرح', 'i-scroll', true, b => {
         b.appendChild(el('p', 'fine', 'لا شرح لهذا البيت في طبعة الزوزني.'));
-      }));
+      }, 'layer-sharh'));
     }
     const hasGloss = v.gloss && v.gloss.length;
     if (hasGloss || v.ghareeb) {
@@ -370,13 +369,13 @@
         } else {
           b.appendChild(el('p', null, esc(v.ghareeb)));
         }
-      }));
+      }, 'layer-gloss'));
     }
     if (v.variants && v.variants.length) {
       frag.appendChild(layer('فروق النسخ', 'i-var', false, b => {
         v.variants.forEach(t => b.appendChild(el('div', 'vline', esc(t))));
         b.appendChild(el('p', 'fine', 'أُبقي نصّ الأصل كما هو، ولم يُغيَّر فيه حرف.'));
-      }));
+      }, 'layer-wide'));
     }
     if (v.textFixes && v.textFixes.length) {
       frag.appendChild(layer('تصحيح ضبط موثَّق', 'i-var', false, b => {
@@ -384,33 +383,8 @@
           b.appendChild(el('p', null, '«' + esc(f.to) + '» بدل «' + esc(f.from) + '»'));
           b.appendChild(el('p', 'fine', esc(f.why)));
         });
-      }));
+      }, 'layer-wide'));
     }
-    /* التقطيع: يُعرض فقط حيث تأكّد انضباط البيت، وإلا سطر هادئ */
-    frag.appendChild(layer('التقطيع العروضي', 'i-pros', false, b => {
-      if (v.scan === 'exact' && halves[0] && halves[1]) {
-        const r = Prosody.analyze(halves[0] + ' ◆ ' + halves[1]);
-        if (r.exact.length) {
-          b.appendChild(el('span', 'badge', 'تطابق تام'));
-          b.appendChild(el('div', 'meter-name', esc(r.exact[0].meter)));
-          [['الصدر', r.exact[0].sadr], ['العجز', r.exact[0].ajuz]].forEach(([label, patterns]) => {
-            if (!patterns || !patterns.length) return;
-            b.appendChild(el('div', 'feet-label', label));
-            const row = el('div', 'feet');
-            patterns.forEach(pt => {
-              const f = el('div', 'foot');
-              f.appendChild(el('span', 'fn', esc(footName(pt))));
-              f.appendChild(el('span', 'fd', pt));
-              row.appendChild(f);
-            });
-            b.appendChild(row);
-          });
-          b.appendChild(el('p', 'fine', '١ = متحرك، ٠ = ساكن'));
-          return;
-        }
-      }
-      b.appendChild(el('p', 'fine', esc(v.note || 'لم يُثبت تقطيع لهذا البيت: ضبطه لا ينضبط على بحر واحد بثقة، فيُعرض بلا تقطيع.')));
-    }));
     return frag;
   }
 

@@ -48,8 +48,8 @@ echo "== aapt2 link"
   -A "$APP/assets" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code "${VERSION_CODE:-8}" \
-  --version-name "${VERSION_NAME:-3.1}" \
+  --version-code "${VERSION_CODE:-9}" \
+  --version-name "${VERSION_NAME:-3.2}" \
   "$BUILD/res.zip"
 
 echo "== javac"

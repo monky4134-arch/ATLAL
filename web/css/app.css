@@ -185,6 +185,32 @@ html[data-theme="night"] .favmark{color:var(--gold2)}
 .verse-actions{display:flex;gap:8px;margin:11px 0}
 .vexpand .panel{box-shadow:none}
 
+
+/* verse layer cards: الشرح / غريب الألفاظ / فروق النسخ (v3.2 fix) */
+.vexpand{display:flex;flex-direction:column;gap:12px}
+.vexpand .prov{order:-2}
+.vexpand .verse-actions{order:-1;margin:0}
+.panel{padding:0;overflow:hidden;min-width:0}
+.p-head{display:flex;align-items:center;gap:9px;width:100%;text-align:right;
+  padding:13px 18px;cursor:pointer}
+.p-head h3{flex:1;min-width:0;margin:0;font-size:19px}
+.p-ico{display:flex;color:var(--gold);flex:0 0 auto}
+.p-head .chev{flex:0 0 auto;color:var(--muted);transition:transform .25s}
+.panel.open .p-head .chev{transform:rotate(180deg)}
+.p-body{display:none;padding:2px 20px 18px;overflow-wrap:break-word;word-wrap:break-word}
+.panel.open .p-body{display:block}
+.p-body p{font-family:var(--serif);font-size:18.5px;line-height:2.0;color:var(--ink)}
+.p-body p.fine{font-size:15.5px;color:var(--muted)}
+.p-body .vline{font-family:var(--serif);font-size:17.5px;line-height:1.95;padding:3px 0}
+.gloss{margin:0;padding:0}
+.gloss dt{font-family:var(--serif);font-size:18.5px;font-weight:700;color:var(--gold);
+  line-height:1.8;margin-top:12px;overflow-wrap:break-word}
+.gloss dt:first-child{margin-top:2px}
+.gloss dd{margin:0;padding:0 0 10px;font-family:var(--serif);font-size:17.5px;
+  line-height:1.95;color:var(--ink);border-bottom:1px dashed var(--line);
+  overflow-wrap:break-word}
+.gloss dd:last-child{border-bottom:0;padding-bottom:2px}
+
 /* prosody / search */
 .screen-head{margin-bottom:14px}
 .screen-head h1{font-family:var(--display);font-size:30px;line-height:1.5}
@@ -297,8 +323,12 @@ html[data-theme="night"] .pin.sel .pin-label{color:var(--gold2)}
   .poets .poet{margin-bottom:0;height:100%}
   .read-sticky{top:64px;margin:-14px -30px 12px;padding-inline:30px}
   .hemi{font-size:calc(24px*var(--vscale))}
-  .vexpand{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
-  .vexpand .prov,.vexpand .verse-actions{grid-column:1/-1}
+  .vexpand{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}
+  .vexpand .prov,.vexpand .verse-actions,.vexpand .layer-wide{grid-column:1/-1}
+  .vexpand .layer-sharh{grid-column:1}
+  .vexpand .layer-gloss{grid-column:2}
+  .vexpand:not(:has(.layer-gloss)) .layer-sharh{grid-column:1/-1}
+  .p-body p{font-size:19.5px}
   .numgrid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
   .card-sheet{max-width:480px}
 }

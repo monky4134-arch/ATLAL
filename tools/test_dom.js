@@ -170,8 +170,10 @@ ok(has(r, 'قِفَا نَبْكِ') && has(r, 'بِسِقْطِ اللِّوَ�
 ok(!has(r, 'بيت بيت') && !has(r, 'قراءة متصلة') && !has(r, 'مخطوطة'), 'no reader mode segmented control');
 ok(!has(r, 'الشرح'), 'layers lazy: no sharh before tap');
 r.main.querySelectorAll('.vcols')[0].click();
-ok(has(r, 'الشرح') && has(r, 'التقطيع العروضي') && has(r, 'المصدر') && has(r, 'خاطب صاحبيه'),
-   'tap verse expands sharh + layers in place');
+ok(has(r, 'الشرح') && has(r, 'المصدر') && has(r, 'خاطب صاحبيه'),
+   'tap verse expands sharh card in place');
+ok(!has(r, 'التقطيع العروضي') && r.main.querySelectorAll('.layer-sharh').length === 1,
+   'no scansion layer in verse expansion; sharh card tagged');
 r.main.querySelectorAll('.vcols')[0].click();
 ok(r.main.querySelectorAll('.vrow').every(x => !x.classList.contains('open')), 'tap again collapses');
 const idxBtns = r.main.querySelectorAll('.numbtn');
@@ -213,6 +215,12 @@ ok(r.main.querySelectorAll('.vrow').length === 75 && has(r, 'هَلْ غَادَ
 ok(r.main.querySelectorAll('.hemi').length === 150, 'antara: صدر قصاد عجز for every verse (150 hemistichs)');
 r.main.querySelectorAll('.vcols')[74].click();
 ok(has(r, 'إِنْ يَفْعَلَا') && has(r, 'الشرح') && has(r, 'ص265'), 'antara last verse expands with sharh + provenance ص265');
+r = run('?view=reader&poem=antara&v=2');
+r.main.querySelectorAll('.vcols')[1].click();
+ok(r.main.querySelectorAll('.layer-sharh').length === 1 &&
+   r.main.querySelectorAll('.layer-gloss').length === 1 &&
+   has(r, 'غريب الألفاظ') && has(r, 'الجواء') && !has(r, 'التقطيع العروضي'),
+   'antara verse 2: sharh + ghareeb cards, no scansion card');
 r = run('?view=search&q=' + encodeURIComponent('هل غادر الشعراء'));
 ok(has(r, 'نتيجة') && has(r, 'عنترة'), 'search finds antara opening verse');
 r = run('?view=search&q=' + encodeURIComponent('الأندرينا'));
