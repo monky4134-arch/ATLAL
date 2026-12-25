@@ -82,6 +82,13 @@ function run(search, seedStorage, bridge) {
     navigator: {},
     Android: bridge,
     Image: class { set src(v) { this._src = v; if (this.onload) this.onload(); } get src() { return this._src; } },
+    Audio: class {
+      constructor() { this.listeners = {}; this.paused = true; sandbox.__audios.push(this); }
+      addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); }
+      play() { this.paused = false; return Promise.resolve(); }
+      pause() { this.paused = true; }
+      fire(t) { (this.listeners[t] || []).forEach(fn => fn()); }
+    },
     location: { search, protocol: 'file:' },
     history: { pushState() {}, replaceState() {}, back() {} },
   };
@@ -97,6 +104,7 @@ function run(search, seedStorage, bridge) {
     querySelector: sel => sel === '#main' ? main : (docBody.querySelector(sel) || new El('meta')),
     querySelectorAll: sel => sel === '#tabbar button' ? tabBtns : []
   };
+  sandbox.__audios = [];
   sandbox.window = sandbox;
   sandbox.addEventListener = () => {};
   sandbox.removeEventListener = () => {};
@@ -275,9 +283,28 @@ const fakeBridge = {
 r = run('?view=reader&poem=antara&v=1', null, fakeBridge);
 r.main.querySelectorAll('.vcols')[0].click();
 const actionBtns = r.main.querySelectorAll('.verse-actions')[0].children;
-ok(actionBtns.length === 3 && actionBtns[2].textContent.includes('بطاقة'),
-   'reader: بطاقة action next to مفضلة/مشاركة');
-actionBtns[2].click();
+ok(actionBtns.length === 4 && actionBtns[0].textContent.includes('استمع') &&
+   actionBtns[3].textContent.includes('بطاقة'),
+   'reader: استمع + مفضلة/مشاركة/بطاقة actions');
+ok(r.main.querySelectorAll('.playall-btn').length === 1, 'reader: تشغيل القصيدة button present');
+/* audio: single verse play/pause + play-all sequencing */
+actionBtns[0].click();
+const A = r.sandbox.window.__atlal;
+ok(A.player.playing && A.player.poemId === 'antara' && A.player.index === 0 &&
+   r.sandbox.__audios[0].src === 'audio/antara/001.mp3',
+   'audio: استمع plays antara verse 1 file');
+actionBtns[0].click();
+ok(!A.player.playing && r.sandbox.__audios[0].paused, 'audio: استمع again pauses');
+r.main.querySelectorAll('.playall-btn')[0].click();
+ok(A.player.mode === 'all' && A.player.playing && A.player.index === 0,
+   'audio: تشغيل القصيدة starts sequential mode');
+r.sandbox.__audios[0].fire('ended');
+ok(A.player.index === 1 && r.sandbox.__audios[0].src === 'audio/antara/002.mp3' &&
+   r.main.querySelectorAll('.vrow')[1].classList.contains('playing'),
+   'audio: play-all advances + highlights next verse');
+r.main.querySelectorAll('.playall-btn')[0].click();
+ok(!A.player.playing, 'audio: play-all button stops playback');
+actionBtns[3].click();
 const modal = r.body.querySelector('.card-modal');
 ok(!!modal, 'card: preview sheet opens');
 setTimeout(() => {

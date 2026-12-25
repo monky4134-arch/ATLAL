@@ -1,5 +1,11 @@
-/* أطلال website stylesheet = shared app stylesheet; @font-face removed, fonts load via js/boot.js */
 /* أطلال — parchment & ink / night of the desert (+ v3.1 verse card sheet) */
+@font-face{font-family:'Scheherazade';src:url('../fonts/ScheherazadeNew-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:'Scheherazade';src:url('../fonts/ScheherazadeNew-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:'ArefRuqaa';src:url('../fonts/ArefRuqaa-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:'ArefRuqaa';src:url('../fonts/ArefRuqaa-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:'Amiri';src:url('../fonts/Amiri-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:'Amiri';src:url('../fonts/Amiri-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:'NotoKufi';src:url('../fonts/NotoKufiArabic[wght].ttf') format('truetype');font-weight:100 900;font-display:swap}
 
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%}
@@ -326,3 +332,8 @@ html[data-theme="night"] .pin.sel .pin-label{color:var(--gold2)}
   .numgrid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
   .card-sheet{max-width:480px}
 }
+
+/* إلقاء صوتي */
+.vrow.playing{background:var(--gold-soft);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.listen-btn.on,.playall-btn.on{color:var(--gold2,var(--gold));border-color:var(--gold)}
+.hero-listen{position:absolute;top:12px;inset-inline-end:60px;width:40px;height:40px;z-index:2}

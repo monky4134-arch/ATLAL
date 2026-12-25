@@ -332,3 +332,8 @@ html[data-theme="night"] .pin.sel .pin-label{color:var(--gold2)}
   .numgrid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
   .card-sheet{max-width:480px}
 }
+
+/* إلقاء صوتي */
+.vrow.playing{background:var(--gold-soft);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.listen-btn.on,.playall-btn.on{color:var(--gold2,var(--gold));border-color:var(--gold)}
+.hero-listen{position:absolute;top:12px;inset-inline-end:60px;width:40px;height:40px;z-index:2}

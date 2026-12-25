@@ -13,3 +13,7 @@ build/
 
 # Restored binary assets (decoded from *.b64 sidecars by tools/restore_binaries.sh)
 # are kept out of git to avoid duplicates; the .b64 files are the source of truth.
+
+# Recitation audio (594 MP3s) ships in the APK/source zip, not in git
+web/audio/
+app/assets/audio/

@@ -5,7 +5,7 @@
 # Needs an Android SDK (build-tools 34 + platform android-34) and JDK 17.
 # Point ANDROID_HOME / JAVA_HOME at them, or let it fall back to the
 # egypt-offline-map project's borrowed copies when present.
-# Optional: OUT=/path/app.apk VERSION_CODE=8 VERSION_NAME=3.1
+# Optional: OUT=/path/app.apk VERSION_CODE=10 VERSION_NAME=3.3
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -28,6 +28,8 @@ rm -rf "$APP/assets"
 mkdir -p "$APP/assets"
 cp -a "$ROOT/web/index.html" "$ROOT/web/manifest.webmanifest" "$APP/assets/"
 cp -a "$ROOT/web/css" "$ROOT/web/js" "$ROOT/web/icons" "$ROOT/web/img" "$APP/assets/"
+# Recitation audio (594 verses, mono 32kbps) ships inside the APK for offline listening:
+cp -a "$ROOT/web/audio" "$APP/assets/"
 # Only fonts the v2 CSS references (the rest stay in web/fonts for the
 # browser preview / future use, out of the APK to keep it lean):
 mkdir -p "$APP/assets/fonts"
@@ -48,8 +50,8 @@ echo "== aapt2 link"
   -A "$APP/assets" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code "${VERSION_CODE:-9}" \
-  --version-name "${VERSION_NAME:-3.2}" \
+  --version-code "${VERSION_CODE:-10}" \
+  --version-name "${VERSION_NAME:-3.3}" \
   "$BUILD/res.zip"
 
 echo "== javac"

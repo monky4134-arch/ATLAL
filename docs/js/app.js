@@ -1,4 +1,4 @@
-/* أطلال — v3.1 app shell (v3.0 + بطاقة مشاركة مصوّرة لكل بيت) (المعلّقات السبع كاملة): library / poet / poem page (صدر قصاد عجز) / map / prosody / search
+/* أطلال — v3.3 app shell (v3.2 + إلقاء صوتي لكل بيت) (v3.0 + بطاقة مشاركة مصوّرة لكل بيت) (المعلّقات السبع كاملة): library / poet / poem page (صدر قصاد عجز) / map / prosody / search
    Data (js/data.js) and prosody engine (js/prosody.js) are untouched from v1.
    Map places live in js/places.js and reference verses by poem id + number. */
 (function () {
@@ -190,6 +190,11 @@
     heroCard.setAttribute('aria-label', 'بطاقة بيت اليوم');
     heroCard.addEventListener('click', () => openCard(vp, vv));
     hero.appendChild(heroMain); hero.appendChild(heroCard);
+    if (AUDIO_ON) {
+      const heroListen = listenButton(vp, vod.index, false);
+      heroListen.classList.add('hero-listen');
+      hero.appendChild(heroListen);
+    }
     main.appendChild(hero);
 
     /* كمّل من حيث وقفت */
@@ -415,6 +420,7 @@
     });
     const card = el('button', 'tool-btn', icon('i-card', 19) + '<span>بطاقة</span>');
     card.addEventListener('click', e => { e.stopPropagation(); openCard(p, v); });
+    if (AUDIO_ON) tools.appendChild(listenButton(p, p.verses.indexOf(v), true));
     tools.appendChild(fav); tools.appendChild(share); tools.appendChild(card);
     return tools;
   }
@@ -575,6 +581,98 @@
     });
   }
 
+  /* ================= إلقاء صوتي =================
+     Pre-generated recitation (storyteller voice, full diacritics as stored),
+     one MP3 per verse under audio/<poem-id>/NNN.mp3. On the website the
+     audio files are not hosted yet, so docs/ sets ATLAL_AUDIO=false and
+     listen buttons stay hidden there. */
+  const AUDIO_ON = window.ATLAL_AUDIO !== false;
+  const audioSrc = (poem, v) => (window.ATLAL_AUDIO_BASE || 'audio/') + poem.id + '/' +
+    String(v.n).padStart(3, '0') + '.mp3';
+  const player = { audio: null, poemId: null, index: -1, mode: 'single', playing: false };
+  const listenBtns = [];   // {btn, poemId, index, label}
+  let playAllBtn = null, readerRows = [];
+  function refreshAudioUI() {
+    listenBtns.forEach(x => {
+      const active = player.poemId === x.poemId && player.index === x.index;
+      x.btn.classList.toggle('on', active && player.playing);
+      x.btn.innerHTML = icon(active && player.playing ? 'i-pause' : 'i-play', 19) +
+        (x.label ? '<span>' + (active && player.playing ? 'إيقاف' : 'استمع') + '</span>' : '');
+    });
+    if (playAllBtn) {
+      const on = player.mode === 'all' && player.playing;
+      playAllBtn.classList.toggle('on', on);
+      playAllBtn.innerHTML = icon(on ? 'i-pause' : 'i-play', 19) +
+        '<span>' + (on ? 'إيقاف' : 'تشغيل القصيدة') + '</span>';
+    }
+    readerRows.forEach((row, i) => {
+      row.classList.toggle('playing',
+        player.playing && player.poemId === P().id && player.index === i);
+    });
+  }
+  function stopAudio() {
+    if (player.audio) { try { player.audio.pause(); } catch (e) {} }
+    player.playing = false; player.mode = 'single';
+    refreshAudioUI();
+  }
+  function startVerse(poem, index, mode) {
+    const v = poem.verses[index];
+    if (!v) { stopAudio(); return; }
+    if (!player.audio) {
+      player.audio = new Audio();
+      player.audio.addEventListener('ended', () => {
+        if (player.mode === 'all') {
+          const p = POEMS.find(x => x.id === player.poemId);
+          if (p && player.index + 1 < p.verses.length) {
+            startVerse(p, player.index + 1, 'all');
+            const row = readerRows[player.index];
+            if (row && row.scrollIntoView) row.scrollIntoView({ block: 'center' });
+            return;
+          }
+        }
+        player.playing = false; player.mode = 'single'; refreshAudioUI();
+      });
+      player.audio.addEventListener('error', () => {
+        player.playing = false; player.mode = 'single'; refreshAudioUI();
+      });
+    }
+    player.poemId = poem.id; player.index = index; player.mode = mode;
+    player.audio.src = audioSrc(poem, v);
+    player.playing = true;
+    const pr = player.audio.play();
+    if (pr && pr.catch) pr.catch(() => { player.playing = false; refreshAudioUI(); });
+    refreshAudioUI();
+  }
+  function toggleVerse(poem, index) {
+    if (player.poemId === poem.id && player.index === index && player.audio) {
+      if (player.playing) { player.audio.pause(); player.playing = false; }
+      else {
+        player.playing = true;
+        const pr = player.audio.play();
+        if (pr && pr.catch) pr.catch(() => { player.playing = false; refreshAudioUI(); });
+      }
+      player.mode = 'single';
+      refreshAudioUI();
+      return;
+    }
+    startVerse(poem, index, 'single');
+  }
+  function togglePlayAll() {
+    if (player.mode === 'all' && player.playing) { stopAudio(); return; }
+    startVerse(P(), state.index, 'all');
+    const row = readerRows[player.index];
+    if (row && row.scrollIntoView) row.scrollIntoView({ block: 'center' });
+  }
+  function listenButton(poem, index, label) {
+    const b = el('button', label ? 'tool-btn listen-btn' : 'icon-btn listen-btn',
+      icon('i-play', 19) + (label ? '<span>استمع</span>' : ''));
+    b.title = 'استمع للبيت';
+    b.setAttribute('aria-label', 'استمع للبيت');
+    b.addEventListener('click', e => { e.stopPropagation(); toggleVerse(poem, index); });
+    listenBtns.push({ btn: b, poemId: poem.id, index, label: !!label });
+    return b;
+  }
+
   /* scroll tracking for the poem page (removed on every render) */
   let readerScroll = null;
   function clearReaderScroll() {
@@ -622,7 +720,13 @@
       state.jump = true;               // re-render lands back on the same verse
       render();
     });
-    tools.appendChild(idxBtn); tools.appendChild(spacer);
+    tools.appendChild(idxBtn);
+    if (AUDIO_ON) {
+      playAllBtn = el('button', 'tool-btn playall-btn', icon('i-play', 19) + '<span>تشغيل القصيدة</span>');
+      playAllBtn.addEventListener('click', togglePlayAll);
+      tools.appendChild(playAllBtn);
+    }
+    tools.appendChild(spacer);
     tools.appendChild(minus); tools.appendChild(plus); tools.appendChild(dia);
     sticky.appendChild(tools);
 
@@ -668,6 +772,7 @@
       page.appendChild(row);
       rows.push(row);
     });
+    readerRows = rows;
     main.appendChild(page);
     main.appendChild(el('p', 'soon', 'نهاية ' + esc(p.meta.title) + ' — ' + arNum(p.verses.length) + ' بيتًا'));
 
@@ -707,6 +812,7 @@
       }
     }
 
+    refreshAudioUI();
     if (state.expanded >= 0) setExpanded(state.expanded);
     if (state.index > 0 || jump) {
       requestAnimationFrame(() => scrollToVerse(state.index, jump));
@@ -1060,6 +1166,7 @@
   /* ================= render + tabs + init ================= */
   function render() {
     clearReaderScroll();
+    if (state.screen !== 'reader' && player.mode === 'all' && player.playing) stopAudio();
     document.querySelectorAll('#tabbar button').forEach(b =>
       b.classList.toggle('on', b.dataset.tab === state.tab));
     const main = $('#main');
@@ -1102,5 +1209,5 @@
   }
 
   /* exposed for the Node logic harness only */
-  window.__atlal = { verseOfDay, stripHarakat, strip, POEMS, PLACES, fitSize, drawCard };
+  window.__atlal = { verseOfDay, stripHarakat, strip, POEMS, PLACES, fitSize, drawCard, player, toggleVerse, togglePlayAll, stopAudio, audioSrc, AUDIO_ON };
 })();
