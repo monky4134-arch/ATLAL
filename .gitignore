@@ -1,0 +1,15 @@
+# Signing keys — NEVER commit (Ahmed's keystore stays private)
+*.keystore
+*.jks
+build/debug.keystore
+
+# Build outputs
+build/
+*.apk
+*.aab
+*.idsig
+*.dex
+*.class
+
+# Restored binary assets (decoded from *.b64 sidecars by tools/restore_binaries.sh)
+# are kept out of git to avoid duplicates; the .b64 files are the source of truth.
