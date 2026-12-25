@@ -583,13 +583,45 @@
 
   /* ================= إلقاء صوتي =================
      Pre-generated recitation (storyteller voice, full diacritics as stored),
-     one MP3 per verse under audio/<poem-id>/NNN.mp3. On the website the
-     audio files are not hosted yet, so docs/ sets ATLAL_AUDIO=false and
-     listen buttons stay hidden there. */
+     one MP3 per verse. In the Android app they ship as local files under
+     audio/<poem-id>/NNN.mp3. On the website (docs/ sets
+     ATLAL_AUDIO_BUNDLE=true) each poem ships as one base64 text bundle
+     audio/<poem-id>.txt (one verse per line), fetched lazily on first
+     listen and decoded to Blob URLs in memory. */
   const AUDIO_ON = window.ATLAL_AUDIO !== false;
+  const AUDIO_BUNDLE = !!window.ATLAL_AUDIO_BUNDLE;
   const audioSrc = (poem, v) => (window.ATLAL_AUDIO_BASE || 'audio/') + poem.id + '/' +
     String(v.n).padStart(3, '0') + '.mp3';
-  const player = { audio: null, poemId: null, index: -1, mode: 'single', playing: false };
+  const bundles = {};   // poemId -> {lines:[b64], urls:{index:blobUrl}} | 'loading'
+  const bundleWaiters = {};
+  function loadBundle(poem) {
+    if (bundles[poem.id] && bundles[poem.id] !== 'loading')
+      return Promise.resolve(bundles[poem.id]);
+    if (bundleWaiters[poem.id]) return bundleWaiters[poem.id];
+    bundles[poem.id] = 'loading';
+    bundleWaiters[poem.id] = fetch((window.ATLAL_AUDIO_BASE || 'audio/') + poem.id + '.txt')
+      .then(r => { if (!r.ok) throw new Error('bundle ' + r.status); return r.text(); })
+      .then(t => {
+        const b = { lines: t.trim().split('\n'), urls: {} };
+        bundles[poem.id] = b;
+        delete bundleWaiters[poem.id];
+        return b;
+      })
+      .catch(e => { delete bundles[poem.id]; delete bundleWaiters[poem.id]; throw e; });
+    return bundleWaiters[poem.id];
+  }
+  function bundleUrl(poem, index) {
+    const b = bundles[poem.id];
+    if (!b || b === 'loading' || !b.lines[index]) return null;
+    if (!b.urls[index]) {
+      const bin = atob(b.lines[index]);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      b.urls[index] = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+    }
+    return b.urls[index];
+  }
+  const player = { audio: null, poemId: null, index: -1, mode: 'single', playing: false, loading: false, token: 0 };
   const listenBtns = [];   // {btn, poemId, index, label}
   let playAllBtn = null, readerRows = [];
   function refreshAudioUI() {
@@ -597,13 +629,15 @@
       const active = player.poemId === x.poemId && player.index === x.index;
       x.btn.classList.toggle('on', active && player.playing);
       x.btn.innerHTML = icon(active && player.playing ? 'i-pause' : 'i-play', 19) +
-        (x.label ? '<span>' + (active && player.playing ? 'إيقاف' : 'استمع') + '</span>' : '');
+        (x.label ? '<span>' + (active && player.loading ? 'جارٍ التحميل…' :
+          active && player.playing ? 'إيقاف' : 'استمع') + '</span>' : '');
     });
     if (playAllBtn) {
       const on = player.mode === 'all' && player.playing;
       playAllBtn.classList.toggle('on', on);
       playAllBtn.innerHTML = icon(on ? 'i-pause' : 'i-play', 19) +
-        '<span>' + (on ? 'إيقاف' : 'تشغيل القصيدة') + '</span>';
+        '<span>' + (player.loading && player.mode === 'all' ? 'جارٍ التحميل…' :
+          on ? 'إيقاف' : 'تشغيل القصيدة') + '</span>';
     }
     readerRows.forEach((row, i) => {
       row.classList.toggle('playing',
@@ -611,8 +645,9 @@
     });
   }
   function stopAudio() {
+    player.token++;
     if (player.audio) { try { player.audio.pause(); } catch (e) {} }
-    player.playing = false; player.mode = 'single';
+    player.playing = false; player.loading = false; player.mode = 'single';
     refreshAudioUI();
   }
   function startVerse(poem, index, mode) {
@@ -637,14 +672,34 @@
       });
     }
     player.poemId = poem.id; player.index = index; player.mode = mode;
-    player.audio.src = audioSrc(poem, v);
-    player.playing = true;
-    const pr = player.audio.play();
-    if (pr && pr.catch) pr.catch(() => { player.playing = false; refreshAudioUI(); });
-    refreshAudioUI();
+    const token = ++player.token;
+    const play = src => {
+      if (token !== player.token) return;
+      player.loading = false;
+      player.audio.src = src;
+      player.playing = true;
+      const pr = player.audio.play();
+      if (pr && pr.catch) pr.catch(() => { player.playing = false; refreshAudioUI(); });
+      refreshAudioUI();
+    };
+    if (AUDIO_BUNDLE) {
+      const ready = bundleUrl(poem, index);
+      if (ready) { play(ready); return; }
+      player.loading = true; player.playing = false; refreshAudioUI();
+      loadBundle(poem).then(() => {
+        const url = bundleUrl(poem, index);
+        if (url) play(url);
+        else if (token === player.token) { player.loading = false; refreshAudioUI(); }
+      }).catch(() => {
+        if (token === player.token) { player.loading = false; player.playing = false; refreshAudioUI(); }
+      });
+      return;
+    }
+    play(audioSrc(poem, v));
   }
   function toggleVerse(poem, index) {
-    if (player.poemId === poem.id && player.index === index && player.audio) {
+    if (player.loading && player.poemId === poem.id && player.index === index) { stopAudio(); return; }
+    if (player.poemId === poem.id && player.index === index && player.audio && player.audio.src) {
       if (player.playing) { player.audio.pause(); player.playing = false; }
       else {
         player.playing = true;
@@ -658,6 +713,7 @@
     startVerse(poem, index, 'single');
   }
   function togglePlayAll() {
+    if (player.loading && player.mode === 'all') { stopAudio(); return; }
     if (player.mode === 'all' && player.playing) { stopAudio(); return; }
     startVerse(P(), state.index, 'all');
     const row = readerRows[player.index];
