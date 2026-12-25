@@ -212,6 +212,8 @@
     main.appendChild(sec);
 
     const favs = getFavs();
+    const poetsGrid = el('div', 'poets');
+    main.appendChild(poetsGrid);
     POEMS.forEach((p, i) => {
       const inf = info(p);
       const favCount = favs.filter(k => k.indexOf(p.id + ':') === 0).length;
@@ -224,7 +226,7 @@
         '<span class="open">' + esc(verseHalves(p.verses[0])[0]) + '</span></span>' +
         (favCount ? '<span class="favcount">' + icon('i-heart', 17) + arNum(favCount) + '</span>' : '');
       card.addEventListener('click', () => openPoet(i));
-      main.appendChild(card);
+      poetsGrid.appendChild(card);
     });
 
   }
@@ -573,7 +575,7 @@
     });
 
     const fontsReady = (document.fonts && document.fonts.load)
-      ? Promise.all([
+      ? Promise.all([window.ATLAL_ASSETS_READY || Promise.resolve(),
           document.fonts.load('700 88px ArefRuqaa', 'أطلال'),
           document.fonts.load('700 66px Scheherazade', halves[0])
         ]).catch(() => {})
@@ -582,7 +584,7 @@
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = reject;
-      img.src = 'img/card-bg.jpg';
+      img.src = window.ATLAL_CARD_BG || 'img/card-bg.jpg';
     });
     Promise.all([fontsReady, bgReady]).then(([, bg]) => {
       const canvas = el('canvas');

@@ -281,3 +281,24 @@ html[data-theme="night"] .pin.sel .pin-label{color:var(--gold2)}
 .card-btns{display:flex;gap:10px;margin-top:10px}
 .card-btns .btn{display:flex;align-items:center;justify-content:center;gap:7px}
 .card-btns svg{width:18px;height:18px}
+
+/* ===== desktop / website layout (wide screens; mobile & Android WebView unchanged) ===== */
+@media (min-width:900px){
+  .app,.stars{max-width:1160px}
+  #main{padding:98px 30px 70px}
+  .tabbar{top:0;bottom:auto;max-width:1160px;border-top:0;border-bottom:1px solid var(--line);
+    box-shadow:0 10px 26px rgba(0,0,0,.12);padding:10px 22px;justify-content:center;gap:8px}
+  .tabbar button{flex:0 1 180px;flex-direction:row;justify-content:center;gap:8px;
+    font-size:14px;padding:9px 14px;border-radius:12px}
+  .tabbar button.on{background:var(--card2)}
+  .wordmark{font-size:52px}
+  .hero .verse-txt{font-size:calc(30px*var(--vscale))}
+  .poets{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+  .poets .poet{margin-bottom:0;height:100%}
+  .read-sticky{top:64px;margin:-14px -30px 12px;padding-inline:30px}
+  .hemi{font-size:calc(24px*var(--vscale))}
+  .vexpand{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .vexpand .prov,.vexpand .verse-actions{grid-column:1/-1}
+  .numgrid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
+  .card-sheet{max-width:480px}
+}
