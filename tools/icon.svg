@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- أطلال — الأعمدة المكسورة: broken columns, hanging gold thread, dune line -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b2010"/><stop offset="1" stop-color="#171208"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(76,76) scale(5.625)">
+    <path d="M32 3v9" stroke="#d9a441" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="32" cy="15" r="2.6" fill="#d9a441"/>
+    <g fill="none" stroke="#e9dcbc" stroke-width="3" stroke-linecap="round">
+      <path d="M14 26v20M10.5 26h7M10.5 46h7"/>
+      <path d="M32 20v26M28 20h8M28 46h8"/>
+      <path d="M50 30v16M46.5 30h7M46.5 46h7"/>
+      <path d="M29.5 31l3 3-2.4 3" stroke-width="1.8"/>
+    </g>
+    <path d="M5 54c9-5 17-5 27 0s18 5 27 0" fill="none" stroke="#d9a441" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,21 @@
+const fs = require('fs');
+const V = JSON.parse(fs.readFileSync('/tmp/src/tabrizi_variants.json', 'utf8'));
+const F = JSON.parse(fs.readFileSync('/tmp/src/final.json', 'utf8'));
+const byN = {}; F.verses.forEach(v => byN[v.n] = v);
+let added = 0;
+V.forEach(x => {
+  const v = byN[x.n]; if (!v) return;
+  const base = x.base.join(' ').trim(), tab = x.tabrizi.join(' ').trim();
+  if (!base && !tab) return;
+  let line = 'عند التبريزي (شرح القصائد العشر، ص' + x.page + '): ';
+  if (base && tab) line += 'الأصل «' + base + '» وعنده «' + tab + '»';
+  else if (base) line += 'يخالف في «' + base + '»';
+  else line += 'يزيد «' + tab + '»';
+  v.variants = (v.variants || []).concat([line]);
+  added++;
+});
+fs.writeFileSync('/tmp/src/final.json', JSON.stringify(F, null, 1));
+fs.writeFileSync('/workspace/app/js/data.js', 'window.POEM = ' + JSON.stringify(F) + ';\n');
+console.log('tabrizi variant lines added:', added, '| verses with variants:', F.verses.filter(v => v.variants).length);
+console.log('unresolved verses that now carry a documented variant:', F.verses.filter(v => v.scan !== 'exact' && v.variants).length);
+console.log(JSON.stringify(byN[11].variants, null, 1));
